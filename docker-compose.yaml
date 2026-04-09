@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: url_shortener_db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret_pass
+      - POSTGRES_DB=shortener
+      - PGDATA=/var/lib/postgresql/18/docker
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+  cache_db:
+    image: redis:8-alpine
+    container_name: url_shortener_cache
+    command: redis-server --protected-mode no
+    ports:
+      - "5500:6379"
+    restart: always
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: url_shortener_app
+    depends_on:
+      - db
+      - cache_db
+    environment:
+      DATABASE_URL: postgresql+psycopg://admin:secret_pass@db:5432/shortener
+      REDIS_URL: redis://cache_db:6379/0
+      DOMAIN: http:localhost:8000
+    ports:
+      - "8000:8000"
+    restart: always
+
+volumes:
+  postgres_data:
